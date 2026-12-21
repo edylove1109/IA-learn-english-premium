@@ -1,0 +1,43 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Pro AI</title>
+<style>body{margin:0;background:#000;color:#fff;font-family:Arial;text-align:center}button{background:linear-gradient(145deg,#1c1c1c,#050505);color:#fff;border:1px solid #555;border-radius:22px;padding:14px;margin:8px;width:92%;font-size:18px}button img{width:96px;height:96px;object-fit:cover;border-radius:20px;display:block;margin:auto}#avatar{width:100%;height:56vh;object-fit:cover;object-position:top}.word{opacity:.35}.word.on{opacity:1;color:#ffd54a;font-weight:bold;font-size:23px}.bar{height:14px;background:#222;border-radius:9px;overflow:hidden;margin:15px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#00c6ff,#ffd54a)}input{width:85%;padding:14px;border-radius:12px}#explain{background:#161616;border:1px solid #ffd54a;border-radius:18px;padding:14px;margin:12px;line-height:1.5;text-align:left}</style></head><body>
+<h1>English Pro AI 🇺🇸</h1><div id="home">
+<button onclick="speakMode()"><img src="assets/mic.jpg">🎙️ Hablar con instructora<br><small>Sin botones, solo habla. Te corrijo en español.</small></button>
+<button onclick="writeMode()"><img src="assets/book.jpg">✍️ Escribir y leer</button>
+<button onclick="progress()"><img src="assets/trophy.jpg">🏆 Mi avance</button></div><div id="app"></div>
+<script>
+let xp=+localStorage.xp||0,i=0,rec;
+let lessons=[
+["Hello, how are you?","Hola, ¿cómo estás?","'How' suena jau, no jo. 'Are' suena ar, cortito."],
+["My name is Manuel.","Mi nombre es Manuel.","'My' suena mai y 'name' suena neim, no como se lee en español."],
+["I want to learn English.","Quiero aprender inglés.","'Want' suena uant, 'learn' suena lern y 'English' suena ínglish."],
+["Where are you from?","¿De dónde eres?","'Where' suena uer, 'you' suena yu y 'from' lleva la o corta."],
+["Thank you very much.","Muchas gracias.","'Thank' no es tank, la lengua va entre los dientes. 'Very' suena veri, no beri."]];
+function avatar(){let d=new Date(),h=d.getHours(),day=d.getDay();if(day==0||day==6)return'weekend';return h<12?'morning':h<19?'afternoon':'night'}
+function save(n){xp+=n;localStorage.xp=xp}
+function norm(s){return s.toLowerCase().replace(/[^a-z ]/g,'').trim().split(/\s+/).filter(Boolean)}
+async function tts(text,lang,cb){let w=document.getElementById('words');if(w)w.innerHTML=text.split(' ').map(x=>'<span class="word on">'+x+'</span>').join(' ');
+try{let T=window.Capacitor&&Capacitor.Plugins.TextToSpeech;if(T){await T.speak({text,lang,rate:lang=='es-MX'?0.95:0.82,pitch:1.08,volume:1});cb&&cb();return}}catch(e){}
+let u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=lang=='es-MX'?.95:.82;u.onend=()=>cb&&cb();speechSynthesis.speak(u)}
+function speak(t,cb){tts(t,'en-US',cb)}function habla(t,cb){tts(t,'es-MX',cb)}
+function evaluate(said){let target=lessons[i][0],a=norm(said),b=norm(target),score=b.filter(w=>a.includes(w)).length/b.length;
+document.getElementById('said').textContent='Dijiste: '+said;
+if(score>=0.8){save(15);explain.innerHTML='✅ <b>¡Muy bien!</b> Correcto. +15 XP';i=(i+1)%lessons.length;setTimeout(()=>speak('Excellent! Now repeat: '+lessons[i][0],listen),700);return}
+let missing=b.filter(w=>!a.includes(w)),extra=a.filter(w=>!b.includes(w));
+let exp='Escúchame, te explico en español. Dijiste: "'+said+'". Lo correcto es: "'+target+'", que significa "'+lessons[i][1]+'". ';
+if(missing.length)exp+='Te faltó o no se te entendió: '+missing.join(', ')+'. ';
+if(extra.length)exp+='Dijiste cambiado: '+extra.join(', ')+'. ';
+exp+=lessons[i][2]+' Escúchala despacio y repítela otra vez, tú puedes.';
+explain.innerHTML='❌ <b>Te explico en español:</b><br>'+exp;
+habla(exp,()=>setTimeout(()=>speak(target,listen),500))}
+async function listen(){
+try{let S=window.Capacitor&&Capacitor.Plugins.SpeechRecognition;if(S){await S.requestPermissions();let r=await S.start({language:'en-US',maxResults:1,partialResults:false,popup:false});evaluate((r.matches&&r.matches[0])||'');return}}catch(e){}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+rec=new SR();rec.lang='en-US';rec.onresult=e=>evaluate(e.results[0][0].transcript);rec.onerror=()=>setTimeout(listen,1200);rec.start()}
+function speakMode(){home.style.display='none';app.innerHTML=`<img id="avatar" src="assets/${avatar()}.jpg"><p id="words"></p><p id="said">Escuchando... solo habla</p><div id="explain">Si te equivocas, te explico en español y repites.</div><button onclick="location.reload()">Salir</button>`;
+habla('Hola, soy tu instructora personal. Te enseño en inglés y si te equivocas te explico en español. Repite después de mí.',()=>speak(lessons[i][0],listen))}
+function writeMode(){home.style.display='none';let l=lessons[i];app.innerHTML=`<h2>Lee y escribe en inglés</h2><p>${l[1]}</p><input id="ans" placeholder="Escribe aquí"><button onclick="check()">Revisar</button><div id="explain"></div><button onclick="location.reload()">Volver</button>`}
+function check(){let target=lessons[i][0];
+if(norm(ans.value).join(' ')==norm(target).join(' ')){explain.innerHTML='✅ <b>Correcto</b> +20 XP';save(20);i=(i+1)%lessons.length;setTimeout(writeMode,1600)}
+else{let exp='No es así, te explico: escribiste "'+ans.value+'". Lo correcto es "'+target+'", que significa "'+lessons[i][1]+'". '+lessons[i][2]+' Inténtalo otra vez.';explain.innerHTML='❌ '+exp;habla(exp)}}
+function progress(){let levels=['Cero','Principiante','Intermedio','Avanzado','Profesional','Nativo USA'];let lv=Math.min(5,Math.floor(xp/200));home.style.display='none';app.innerHTML=`<h2>${levels[lv]}</h2><p>${xp} XP</p><div class="bar"><i style="width:${Math.min(100,xp/10)}%"></i></div><p>${levels.join(' → ')}</p><button onclick="location.reload()">Volver</button>`}
+</script></body></html>
