@@ -14,14 +14,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
-      - run: mkdir -p www/assets
-          mv www/*.jpg www/assets/ 2>/dev/null || true
-          ls -R www
-          sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO" /></manifest>#' android/app/src/main/AndroidManifest.xml
-          npx cap add android
-      - run: |
-              - run: |
-                - run: npx cap sync android
+      - run: mkdir -p www/assets && mv www/*.jpg www/assets/ 2>/dev/null; ls -R www
+      - run: npx cap add android
+      - run: sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO" /></manifest>#' android/app/src/main/AndroidManifest.xml
+      - run: npx cap sync android
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
